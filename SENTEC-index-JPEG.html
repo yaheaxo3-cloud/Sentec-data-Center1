@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2848">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.jpeg">
+<link rel="icon" type="image/jpeg" href="apple-touch-icon.jpeg">
+<title>Data Center Study — SENTEC</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an engineer's working tool — dense, exact, quick to use on a phone.
+   IDEA: a configurator: project data in, a complete rack study out, live.
+   PICTURE: the parametric 3D white space that rebuilds from the inputs, beside the generated bill of materials.
+   COLOUR and TYPE: SENTEC navy #1d2848, SENTEC red #a82624, SENTEC green #99c74d, HOLOUL blue #213861, HOLOUL grey #c6c7cb; IBM Plex Sans.
+   LAYOUT: brand header, input panel on the left (top on phones), results on the right: KPIs, 3D, basis, plan, BOM. */
+:root{color-scheme:light dark;--bg:light-dark(#f8f9fb,#111833);--ink:light-dark(#1d2848,#e3e8f2);--mute:light-dark(#566079,#a7b0c8);--line:light-dark(#dcdde1,#2c3a66);--card:light-dark(#fff,#18224a);--scene:light-dark(#eef0f5,#141d3d);--sea:light-dark(#e3e8f1,#24315e);--red:#a82624;--blue:#213861;--green:#99c74d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:max(3vw,14px)}
+.top{background:#1d2848;color:#eef1f7;border-bottom:6px solid #c6c7cb;padding-block:18px}
+.hdr{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.logo{height:56px;background:#fff;border-radius:8px;padding:7px 14px}
+h1{margin:0;font-size:clamp(26px,3vw,36px);line-height:1.1}
+.sub{margin:6px 0 0;color:#c6cde0;max-width:70ch;font-size:15px}
+h2{font-size:22px;margin:26px 0 10px;color:light-dark(#1d2848,#e3e8f2)}
+h3{font-size:14px;margin:18px 0 6px;color:var(--red);font-weight:700}
+.app{display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;padding-block:22px 40px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;align-self:start;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.panel h2{margin-top:0}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:10px}
+input:not([type=checkbox]):not([type=range]),select{display:block;width:100%;margin-top:4px;min-height:44px;padding:8px 10px;font:16px 'IBM Plex Sans',sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+label.ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;min-height:36px}
+label.ck input{width:20px;height:20px;accent-color:var(--red)}
+.go{width:100%;min-height:48px;margin-top:14px;border:0;border-radius:10px;background:var(--red);color:#fff;font:700 16px 'IBM Plex Sans',sans-serif;cursor:pointer}
+button{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.warn{margin-top:12px;border:1px solid var(--red);border-left:6px solid var(--red);background:color-mix(in srgb,var(--red) 7%,var(--card));border-radius:8px;padding:10px 14px;font-size:14px}.warn div+div{margin-top:6px}optgroup{font-weight:700}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kpis div{background:var(--card);padding:12px 14px}.kpis b{display:block;font-size:clamp(24px,2.6vw,30px);line-height:1.1}.kpis span{font-size:13px;color:var(--mute)}
+.tabs{display:flex;gap:6px;margin:16px 0 8px;flex-wrap:wrap}
+.tabs button,.boqhead button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px;border-radius:8px;cursor:pointer}
+.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.viewer{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+#stage{position:relative;height:clamp(380px,60vh,640px);background:var(--scene);touch-action:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;background:rgba(29,40,72,.92);color:#fff;font:600 13px/1.3 'IBM Plex Sans',sans-serif;padding:3px 8px;border-radius:4px;white-space:nowrap}
+.hint{position:absolute;left:10px;bottom:10px;font-size:13px;color:var(--mute);background:var(--card);padding:3px 9px;border-radius:6px;border:1px solid var(--line)}
+.vbar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:14px}
+#exw{display:none;align-items:center;gap:8px;margin:0;color:var(--mute)}#exw input{width:140px;accent-color:var(--red)}
+.info{color:var(--ink)}.info b{color:var(--red)}
+.basis{margin:0;padding-left:20px}.basis li{margin-bottom:6px;max-width:90ch}
+.fig{border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px}.fig svg{display:block;width:100%;height:auto}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts button#drep,.acts button#dxls{background:var(--red);color:#fff;border-color:var(--red)}.acts button#dxls{background:var(--blue);border-color:var(--blue)}.boqhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.tbl{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:auto;max-height:760px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:var(--bg);color:var(--mute);font-weight:600;font-size:13px}
+td.n{text-align:right;font-weight:700;white-space:nowrap}.pn{font-weight:600;white-space:nowrap}
+tr.sec td{background:var(--sea);font-weight:700}
+tbody tr[data-pn]{cursor:pointer}tbody tr[data-pn]:hover td{background:color-mix(in srgb,var(--green) 14%,transparent)}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.panel{position:static;max-height:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 8px 2px 7.5em}.stack td::before{content:attr(data-l);float:left;width:7em;margin-left:-7.5em;color:var(--mute)}.stack tr.sec td{padding-left:8px}.stack tr.sec td::before{display:none}td.n{text-align:left}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="wrap hdr">
+  <img src="data:image/jpeg;base64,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" alt="SENTEC | HOLOUL" class="logo">
+  <div><h1>Data Center Study</h1><p class="sub">Enter the project data and choose the Schneider Electric options — the tool selects the components, sizes power and cooling, calculates the quantities and builds the 3D model.</p></div>
+ </div>
+</header>
+
+<main class="wrap app">
+ <form id="f" class="panel" autocomplete="off">
+  <h2>Project data</h2>
+  <label>Project name<input id="i_name" value="Golden Gate"></label>
+  <label>Client<input id="i_client" value="REDCON"></label>
+
+  <h3>Racks</h3>
+  <label>Rack model<select id="i_rack">
+   <option value="ER8222" selected>Easy Rack ER8222 — 800 × 1200 mm</option>
+   <option value="ER8202">Easy Rack ER8202 — 800 × 1000 mm</option>
+   <option value="AR3380B2">NetShelter SX Gen 2 AR3380B2 — 800 × 1200 mm</option>
+   <option value="AR3350B2">NetShelter SX Gen 2 AR3350B2 — 750 × 1200 mm</option>
+  </select></label>
+  <label>Server racks<input id="i_n" type="number" min="1" max="120" value="20"></label>
+  <label>Number of rows<select id="i_rows"><option value="1">1 row</option><option value="2" selected>2 rows — 1 contained aisle</option><option value="4">4 rows — 2 contained aisles</option><option value="6">6 rows — 3 contained aisles</option></select></label>
+  <label>Future rack positions reserved per row<input id="i_res" type="number" min="0" max="10" value="0"></label>
+  <p class="note" id="adj"></p>
+
+  <h3>Containment</h3>
+  <label class="ck"><input id="i_cac" type="checkbox" checked>Cold aisle containment (1200 mm aisle)</label>
+  <label>Cold aisle width<select id="i_a"><option value="1200" selected>1200 mm (ACDC2102 ceiling panels)</option></select></label>
+
+  <h3>Power</h3>
+  <label>IT load per rack (kW)<input id="i_kw" type="number" min="0.5" max="30" step="0.5" value="5"></label>
+  <label>Rack PDU model<select id="i_pdu"></select></label>
+  <label>PDUs per rack<select id="i_feeds"><option value="2" selected>2 — A + B redundant feeds</option><option value="1">1 — single feed</option></select></label>
+  <p class="note" id="pdunote"></p>
+  <label>Power cord kits per rack (6 cords)<input id="i_cords" type="number" min="0" max="4" value="1"></label>
+
+  <h3>Cooling</h3>
+  <label>Cooling system<select id="i_cool">
+   <option value="none" selected>Room cooling — by others</option>
+   <option value="dx">InRow DX, air-cooled — ACRD301P</option>
+   <option value="cw">InRow RC, chilled water — ACRC301S</option>
+   <option value="crac">Room CRAC — Uniflair LE DX, air-cooled, downflow (TDAV) + roof condensers</option>
+  </select></label>
+  <label class="ck"><input id="i_red" type="checkbox" checked>N+1 redundancy</label>
+  <div id="inw"><label>Design capacity per InRow unit (kW)<input id="i_cap" type="number" min="5" max="40" step="1" value="25"></label>
+  <p class="note">Rated maximum: ACRD301P up to 30 kW, ACRC301S up to 40 kW. Enter the capacity at your site conditions.</p></div>
+  <div id="crw" hidden>
+   <label>Design capacity per CRAC unit (kW)<input id="i_ccap" type="number" min="20" max="100" step="5" value="60"></label>
+   <p class="note">Uniflair LE DX TDAV range: 20–100 kW. The exact model is selected by Schneider for the site conditions.</p>
+   <label>Room heat gains in addition to IT (%)<input id="i_loss" type="number" min="0" max="50" value="10"></label>
+   <label>Outdoor condensers per CRAC unit<select id="i_cond"><option value="1" selected>1 — single circuit</option><option value="2">2 — dual circuit</option></select></label>
+   <h3>Refrigerant piping to the roof</h3>
+   <label>Horizontal pipe route, indoor unit to condenser (m)<input id="i_hdist" type="number" min="1" max="200" value="20"></label>
+   <label>Vertical rise, data center floor to roof (m)<input id="i_rise" type="number" min="0" max="100" value="15"></label>
+   <label>Elbows / bends per line<input id="i_elb" type="number" min="0" max="60" value="10"></label>
+   <label>Equivalent length per elbow (m)<input id="i_eqe" type="number" min="0" max="3" step="0.1" value="0.7"></label>
+   <label>Maximum equivalent length allowed (m)<input id="i_maxeq" type="number" min="10" max="200" value="61"></label>
+   <p class="note">61 m is Schneider's published limit for InRow DX units — confirm the limit for the selected TDAV model in its installation manual.</p>
+  </div>
+
+  <h3>Airflow &amp; cabling</h3>
+  <label>Blanking panels per rack<input id="i_blank" type="number" min="0" max="40" step="10" value="10"></label>
+  <label class="ck"><input id="i_trough" type="checkbox" checked>Roof cable trough &amp; partitions (800 mm racks)</label>
+
+  <h3>Monitoring &amp; security</h3>
+  <label class="ck"><input id="i_nb" type="checkbox" checked>NetBotz 250A per rack</label>
+  <label class="ck"><input id="i_acc" type="checkbox" checked>Card access handles + door sensors</label>
+  <label class="ck"><input id="i_th" type="checkbox" checked>Rack inlet temperature/humidity sensors</label>
+  <label class="ck"><input id="i_leak" type="checkbox" checked>Leak detection around each rack block</label>
+  <label class="ck"><input id="i_smoke" type="checkbox" checked>Smoke sensors in hot aisles</label>
+  <label class="ck"><input id="i_dcim" type="checkbox" checked>DCIM — Data Center Expert</label>
+
+  <h3>Services</h3>
+  <label class="ck"><input id="i_svc" type="checkbox" checked>Assembly, installation &amp; 1-year support</label>
+  <label>UPS units for preventive maintenance<input id="i_ups" type="number" min="0" max="200" value="60"></label>
+
+  <button type="submit" class="go">Generate study</button>
+  <p class="note">Inputs are kept on this device.</p>
+ </form>
+
+ <section class="out">
+  <div class="kpis" id="kpis"></div>
+  <div class="warn" id="warn" hidden></div>
+  <div class="tabs" role="tablist"><button data-v="hall" class="on">White space 3D</button><button data-v="rack">Server rack</button><button data-v="cool" id="tabcool" hidden>Cooling system</button></div>
+  <div class="viewer">
+   <div id="stage"><div id="labs"></div><div class="hint">Drag to rotate · Pinch to zoom · Tap a part</div></div>
+   <div class="vbar"><label id="exw">Explode<input type="range" id="ex" min="0" max="100" value="60"></label><span id="info" class="info">Tap any part to show its part number and quantity.</span></div>
+  </div>
+
+  <h2>Design basis</h2>
+  <ul class="basis" id="basis"></ul>
+
+  <h2>Floor plan</h2>
+  <div class="fig"><svg id="plan" viewBox="0 0 780 530" role="img" aria-label="Floor plan"></svg></div>
+
+  <div class="boqhead"><h2>Bill of materials</h2><div class="acts"><button type="button" id="drep">Download report (PDF-ready)</button><button type="button" id="dxls">Download BOQ (Excel)</button><button type="button" id="dcsv">Download BOM (CSV)</button><button type="button" id="copy">Copy BOM</button><button type="button" id="inst" hidden>Install on this computer</button></div></div>
+  <p class="note" id="copied"></p>
+  <div class="tbl"><table class="stack" id="boq"><thead><tr><th>Part No.</th><th>Description</th><th>Qty</th><th>Location / method</th><th>Quantity basis</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" style="margin-top:14px">Prepared by SENTEC | HOLOUL for Electrical Industries. Quantities follow the rules shown in the "Quantity basis" column; confirm against the manufacturer's configuration before ordering.</p>
+ </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ---------- catalogue ---------- */
+const SEC={IN:'Cooling installation — by contractor',RK:'Racks & accessories',PW:'Rack power distribution',CO:'Cooling',CA:'Cold aisle containment',EN:'Environmental monitoring & security',DM:'DCIM',SV:'Services'};
+const RACKS={ER8222:{fam:'easy',w:.8,d:1.2,desc:'APC Easy Rack 42U, 800W × 1200D × 1991H mm, roof, side panels, castors, feet'},
+ ER8202:{fam:'easy',w:.8,d:1.0,desc:'APC Easy Rack 42U, 800W × 1000D mm, roof, side panels, castors, feet'},
+ AR3380B2:{fam:'ns',w:.8,d:1.2,desc:'APC NetShelter SX Gen 2, 42U, 1991H × 800W × 1200D mm, with sides, black'},
+ AR3350B2:{fam:'ns',w:.75,d:1.2,desc:'APC NetShelter SX Gen 2, 42U, 1991H × 750W × 1200D mm, with sides, black'}};
+const PDUS={
+ SEP6127G:{ph:1,amps:32,fam:'easy',kva:7.36,type:'Basic (not monitored)',basic:true,desc:'Easy Rack PDU, Basic, vertical, 1-phase, 7.4kW, 230V, 32A, 20 × C13 + 4 × C19, IEC 60309'},
+ SEP6157G:{ph:3,amps:32,fam:'easy',kva:22.08,type:'Basic (not monitored)',basic:true,desc:'Easy Rack PDU, Basic, vertical, 3-phase, 22kW, 400V, 32A, 30 × C13 + 12 × C19, IEC 60309 3P+N+PE'},
+ EPDU2232M:{ph:3,amps:32,fam:'easy',kva:22.08,type:'Metered',desc:'Easy Rack PDU, Metered, 0U, 3-phase, 22kW, 230V, 32A, 18 × C13 + 6 × C19, IEC 60309 3P+N+PE'},
+ EPDU2132M:{ph:1,amps:32,fam:'easy',kva:7.36,type:'Metered',desc:'Easy Rack PDU, Metered, 0U, 1-phase, 32A, 230V, 20 × C13 + 4 × C19, IEC 60309'},
+ AP8853:{ph:1,amps:32,fam:'ns',kva:7.36,type:'Metered',desc:'NetShelter Metered Rack PDU, 0U, 1-phase, 7.4kW, 230V, 32A, 36 × C13 + 6 × C19, IEC 309 2P+E'},
+ APDU11150ME:{ph:1,amps:32,fam:'ns',kva:7.36,type:'Metered (Advanced Gen 2)',desc:'NetShelter Rack PDU Advanced Gen 2, Metered, 7.4kW, 1-phase, 230V, 32A, 40 outlets'},
+ AP8653:{ph:1,amps:32,fam:'ns',kva:7.36,type:'Metered-by-Outlet with Switching',desc:'Rack PDU 2G, Metered by Outlet with Switching, 0U, 32A, 230V, 21 × C13 + 3 × C19'},
+ APDU9953:{ph:1,amps:32,fam:'ns',kva:7.36,type:'Switched',desc:'Rack PDU 9000 Switched, 0U, 32A, 230V, 21 × C13 + 3 × C19'},
+ APDU11150SM:{ph:1,amps:32,fam:'ns',kva:7.36,type:'Switched, Metered-by-Outlet (Advanced)',desc:'NetShelter Rack PDU Advanced, Switched Metered-by-Outlet, 7.4kW, 1-phase, 230V, 32A, 40 outlets'},
+ EPDU1216M:{ph:3,amps:16,fam:'easy',kva:11.04,type:'Metered',desc:'Easy Rack PDU, Metered, 0U, 3-phase, 11kW, 230V, 16A, 21 × C13 + 3 × C19, IEC 60309 3P+N+PE'},
+ EPDU1216MBO:{ph:3,amps:16,fam:'easy',kva:11.04,type:'Metered-by-Outlet',desc:'Easy Rack PDU, Metered Outlet, 0U, 3-phase, 11kW, 230V, 16A, 18 × C13 + 6 × C19, IEC 60309 3P+N+PE'},
+ EPDU1216S:{ph:3,amps:16,fam:'easy',kva:11.04,type:'Switched',desc:'Easy Rack PDU, Switched, 0U, 3-phase, 11kW, 230V, 16A, 21 × C13 + 6 × C19, IEC 60309 3P+N+PE'},
+ EPDU2216SMBO:{ph:3,amps:16,fam:'easy',kva:11.04,type:'Switched, Metered-by-Outlet',desc:'Easy Rack PDU, Switched Metered Outlet, 0U, 3-phase, 11kW, 230V, 16A, 18 × C13 + 6 × C19, IEC 60309 3P+N+PE'},
+ APDU11250SM:{ph:3,amps:16,fam:'ns',kva:11.04,type:'Switched, Metered-by-Outlet (Advanced)',desc:'NetShelter Rack PDU Advanced, Switched Metered-by-Outlet, 3-phase, 16A, 400V'}};
+const COOL={dx:{pn:'ACRD301P',rated:30,desc:'Uniflair InRow DX, 300mm, air-cooled, up to 30kW, 42U'},cw:{pn:'ACRC301S',rated:40,desc:'Uniflair InRow RC, 300mm, chilled water, up to 40kW, 42U'}};
+const CAT={
+ACDC2400:['CA','Aisle containment door, sliding','One door at each aisle end'],
+ACDC2404:['CA','Aisle containment door post, 900–1200mm aisle','Door posts at each aisle end'],
+ACDC2401:['CA','Aisle containment door header, 42U','Header above each door'],
+ACDC2408:['CA','Aisle containment door lock','One lock per door'],
+ER7BTM04:['CA','Easy bracket post bottom, 3–4ft inside, one pair','Door post base fixing'],
+ACDC2102:['CA','Aisle containment ceiling panel, 1200mm','Transparent ceiling over the aisle'],
+ACDC2000:['CA','Ceiling panel mounting rail, 1800mm','Ceiling rails along the aisle'],
+ACDC2001:['CA','Ceiling panel mounting rail, 600mm','Rail length make-up'],
+ACDC2003:['CA','Ceiling panel mounting rail, 100mm','Rail length make-up'],
+ACDC2018:['CA','Aisle lighting kit, with power supply','Under the ceiling'],
+ACDC2019:['CA','Aisle lighting kit, without power supply','Under the ceiling, fed from adjacent kit'],
+ACDC2017:['CA','Ceiling panel lock system, 200–240V, with power supply','Master lock — fire alarm input'],
+ACDC2015:['CA','Ceiling panel lock system, without power supply','Ceiling panel release on fire alarm'],
+AR8571X417:['RK','Cable trough, 800mm','Rack roof — data pathway between racks'],
+AR8172BLKX417:['RK','Data cable partition, 800mm wide','Rack roof — power/data segregation'],
+AR8173BLKX417:['RK','Data cable partition, 800mm wide, pass-through','Rack roof — cable pass-through'],
+ER7RCC42:['RK','Easy Rack vertical 0U accessory channel 42U, qty 2','Rear, left and right — PDU mounting'],
+ER7BP1U:['RK','Easy Rack 1U metal blanking panel, 10-pack','Unused U spaces at rack front'],
+AR8136BLK:['RK','1U 19" modular toolless blanking panel, 10-pack','Unused U spaces at rack front'],
+'AP8704S-WW':['PW','Power cord kit (6), locking C13–C14, 1.2m','IT equipment to PDU outlets'],
+NBRK0250A:['EN','NetBotz 250A rack monitoring appliance','1U at the top of each rack'],
+NBHN125:['EN','NetBotz rack access kit, 125kHz, 2 handles','Front and rear door handles'],
+NBES0303:['EN','NetBotz wired door switch sensor, 2 doors','Front and rear door position'],
+'EPDU-TH3':['EN','3× temperature & humidity sensor for Easy rPDU','Rack inlet: bottom / middle / top'],
+AP9335TH:['EN','APC temperature & humidity sensor, RJ45, 3.9m','Rack inlet, connected to the PDU sensor port'],
+NBES0308:['EN','NetBotz leak rope sensor, 20ft','Floor, around the rack block'],
+NBES0309:['EN','NetBotz leak rope extension, 20ft','Floor, around the rack block'],
+NBES0307:['EN','NetBotz smoke sensor, 10ft','Above the hot aisles'],
+AP9465:['DM','EcoStruxure IT Data Center Expert appliance, basic, 525 devices','1U in rack A01'],
+'SWDCE1YR-DIGI':['DM','Data Center Expert subscription, 1 year, digital','Software licence'],
+'3827GY-5':['DM','APC Cat5 UTP patch cable, grey, 5ft','DCIM network connection in A01'],
+'3827GY-10':['DM','APC Cat5 UTP patch cable, grey, 10ft','DCIM network connections'],
+'3827GY-15':['DM','APC Cat5 UTP patch cable, grey, 15ft','Uplink to building network'],
+'47136WH':['DM','APC Cat5 inline coupler RJ45 F/F','Network cable extensions'],
+AP420:['DM','APC ferrite for 10BT cable, qty 10','Monitoring network cables'],
+'WASSEM5X8-RK-08':['SV','5×8 scheduled assembly service, 8 racks','Rack assembly'],
+'WASSEM5X8-RK-04':['SV','5×8 scheduled assembly service, 4 racks','Rack assembly'],
+'WASSEM5X8-AX-21':['SV','Assembly per rack / containment position, front or back','Containment assembly'],
+'WASSEM5X8-AX-20':['SV','Scheduled assembly of aisle enclosure kit, 10–14 frames','Containment kit assembly'],
+WNSC15:['SV','Installation & configuration, NetBotz, onsite','NetBotz commissioning'],
+WNSC07:['SV','Installation & configuration, Data Center Expert, onsite','DCIM commissioning'],
+'WMS1YRHWBASIC-DIGI':['SV','1-year Data Center Expert basic hardware support','DCIM support'],
+'WADVEAA-AX-00':['SV','1-year Advantage EAA preventive service plan, 1 InRow cooling unit','InRow cooling maintenance'],
+TDAV:['CO','Uniflair LE DX air-cooled downflow unit, R410A, 20–100 kW — model per Schneider selection','Room perimeter, on floor stand, discharging under the raised floor'],
+'CRAC-COND':['CO','Uniflair remote air-cooled condenser, matched to the selected TDAV model','Roof, on supports, above the riser'],
+'WADVEAA-UF-00':['SV','1-year Advantage EAA preventive service plan, 1 in-room cooling unit','CRAC maintenance'],
+'IN-HG':['IN','Copper refrigerant pipe — hot gas (discharge) line, size per selection','Indoor unit → riser → condenser'],
+'IN-LQ':['IN','Copper refrigerant pipe — liquid line, size per selection','Condenser → riser → indoor unit'],
+'IN-INS':['IN','Closed-cell pipe insulation with UV-resistant jacket on the roof','Both lines, full route'],
+'IN-TRAP':['IN','Oil trap on vertical hot gas line','One every 6 m of vertical rise'],
+'IN-PWR':['IN','Power cable, 400 V 3-phase, to each CRAC unit','From the mechanical distribution board'],
+'IN-CPW':['IN','Power & control cable, indoor unit to condenser fans','Along the refrigerant route'],
+'IN-DRN':['IN','Condensate drain line with trap (and pump where needed)','Indoor unit to nearest drain'],
+'IN-BMS':['IN','Communication card / cable to BMS or DCIM (Modbus / BACnet / SNMP)','Indoor unit controller'],
+'IN-LEAK':['IN','Leak detection under each CRAC unit','Raised floor void'],
+'WUPGEAA-UG-01':['SV','1-year preventive service upgrade, UPS 10–40kVA','UPS preventive maintenance']};
+for(const [k,v] of Object.entries(RACKS))CAT[k]=['RK',v.desc,'Server rows'];
+for(const [k,v] of Object.entries(PDUS))CAT[k]=['PW',v.desc,'Vertical 0U at rack rear — '+(v.ph===3?'3-phase':'1-phase')+' '+v.amps+' A'];
+for(const v of Object.values(COOL))CAT[v.pn]=['CO',v.desc,'In-row, between racks'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dp=x=>({'CRAC-COND':'Condenser (matched)','IN-HG':'—','IN-LQ':'—','IN-INS':'—','IN-TRAP':'—','IN-PWR':'—','IN-CPW':'—','IN-DRN':'—','IN-BMS':'—','IN-LEAK':'—'}[x]||String(x));const $=id=>document.getElementById(id);
+
+/* ---------- inputs ---------- */
+const sel=$('i_pdu');sel.innerHTML=[[1,32,'1-phase, 32 A, 230 V — 7.4 kW'],[3,16,'3-phase, 16 A, 400 V — 11 kW'],[3,32,'3-phase, 32 A, 400 V — 22 kW']].map(([ph,am,lb])=>`<optgroup label="${lb}">`+Object.entries(PDUS).filter(([k,v])=>v.ph===ph&&v.amps===am).map(([k,v])=>`<option value="${k}"${k==='EPDU2132M'?' selected':''}>${k} — ${v.fam==='easy'?'Easy':'NetShelter'} ${v.type}</option>`).join('')+'</optgroup>').join('');
+const KEYS=['name','client','rack','n','rows','res','cac','a','kw','pdu','feeds','cords','cool','cap','red','ccap','loss','cond','hdist','rise','elb','eqe','maxeq','blank','trough','nb','acc','th','leak','smoke','dcim','svc','ups'];
+const STR=['name','client','rack','pdu','cool'];
+function readIn(){const o={};for(const k of KEYS){const e=$('i_'+k);o[k]=e.type==='checkbox'?e.checked:STR.includes(k)?e.value:Number(e.value)}
+ o.n=Math.max(1,Math.min(120,Math.round(o.n)||1));o.res=Math.max(0,Math.min(10,Math.round(o.res)||0));o.kw=Math.max(.5,o.kw||5);o.cap=Math.max(5,o.cap||25);return o}
+function writeIn(o){for(const k of KEYS){const e=$('i_'+k);if(!(k in o))continue;if(e.type==='checkbox')e.checked=!!o[k];else e.value=o[k]}}
+try{const sv=JSON.parse(localStorage.getItem('dcstudy3')||'null');if(sv)writeIn(sv)}catch(e){}
+function syncUI(){const c=$('i_cool').value;$('crw').hidden=c!=='crac';$('inw').hidden=c==='crac'||c==='none'}syncUI();
+$('i_cool').addEventListener('change',e=>{if(e.target.value==='dx'||e.target.value==='cw')$('i_cap').value=e.target.value==='dx'?25:30;syncUI()});
+
+/* ---------- rules engine ---------- */
+const LET='ABCDEFGH';
+function study(p){
+ const L=[],add=(pn,q,basis)=>{if(q>0)L.push({pn,q,basis})};
+ const RK=RACKS[p.rack],PD=PDUS[p.pdu],W=RK.w,D=RK.d,A=p.a/1000,rows=p.rows,pods=Math.floor(rows/2),per=Math.ceil(p.n/rows),n=per*rows;
+ const isCrac=p.cool==='crac',cool=(p.cool==='dx'||p.cool==='cw')?COOL[p.cool]:null;
+ /* cooling units: per pod (or per row when single row), split evenly over the two rows */
+ let upr=0;if(cool){const grp=pods?pods:1,racksPerGrp=pods?2*per:per,load=racksPerGrp*p.kw,u=Math.ceil(load/p.cap-1e-9)+(p.red?1:0);upr=pods?Math.ceil(u/2):u}
+ const units=upr*rows,len=per*W+upr*.3+p.res*W;
+ const cacOn=p.cac&&pods>0,podW=2*D+A,bw=pods?pods*podW+(pods-1)*1.2:D,pdus=n*p.feeds,xp=pods>1?` × ${pods} aisles`:'';
+ add(p.rack,n,`${rows} row${rows>1?'s':''} × ${per} = ${n}`);
+ if(RK.fam==='easy')add('ER7RCC42',2*n,`2 × ${n} racks`);
+ add(RK.fam==='easy'?'ER7BP1U':'AR8136BLK',Math.ceil(n*p.blank/10),`${p.blank} panels × ${n} racks ÷ 10`);
+ const trough=p.trough&&W===.8;if(trough){add('AR8571X417',n,`1 × ${n}`);add('AR8172BLKX417',n,`1 × ${n}`);add('AR8173BLKX417',n,`1 × ${n}`)}
+ add(p.pdu,pdus,`${p.feeds} × ${n} racks`);
+ add('AP8704S-WW',n*p.cords,`${p.cords} kit × ${n}`);
+ let crac=null;
+ if(isCrac){const itkw=n*p.kw,load=itkw*(1+p.loss/100),u=Math.ceil(load/p.ccap-1e-9)+(p.red?1:0),circ=u*p.cond,route=p.hdist+p.rise,leq=p.hdist+p.rise+p.elb*p.eqe,traps=Math.floor(p.rise/6);
+  crac={itkw,load,u,circ,route,leq,traps,ok:leq<=p.maxeq,left:Math.ceil(u/2),right:Math.floor(u/2)};
+  add('TDAV',u,`${load.toFixed(0)} kW (IT ${itkw.toFixed(0)} kW + ${p.loss}%) ÷ ${p.ccap} kW${p.red?' + 1 redundant':''}`);
+  add('CRAC-COND',circ,`${p.cond} per CRAC × ${u}`);
+  add('IN-HG',Math.ceil(route*circ),`${route} m route (${p.hdist} m horizontal + ${p.rise} m rise) × ${circ} circuit(s) — metres`);
+  add('IN-LQ',Math.ceil(route*circ),`${route} m × ${circ} circuit(s) — metres`);
+  add('IN-INS',Math.ceil(2*route*circ),'Hot gas + liquid lines — metres');
+  add('IN-TRAP',traps*circ,`${traps} per hot gas riser (${p.rise} m ÷ 6 m) × ${circ}`);
+  add('IN-PWR',u,'1 feeder per CRAC unit');add('IN-CPW',circ,`1 per condenser, ≈ ${route} m each`);
+  add('IN-DRN',u,'1 per CRAC unit');add('IN-BMS',u,'1 per CRAC unit');add('IN-LEAK',u,'1 per CRAC unit');
+  if(p.svc)add('WADVEAA-UF-00',u,`1 per CRAC unit (${u})`)}
+ if(cool)add(cool.pn,units,`${pods?`${pods} aisle${pods>1?'s':''} × ${2*upr}`:`${upr} in the row`} — ${(pods?2*per:per)*p.kw} kW per ${pods?'aisle':'row'} ÷ ${p.cap} kW${p.red?' + 1 redundant':''}`);
+ let cac={};
+ if(cacOn){const panels=Math.ceil(len/0.6-1e-9);let rr=len,n18=Math.floor(rr/1.8+1e-9);rr-=n18*1.8;let n6=Math.floor(rr/0.6+1e-9);rr-=n6*0.6;const n1=Math.ceil(rr/0.1-1e-6);
+  const kits=Math.ceil(len/3-1e-9),kPS=Math.ceil(kits/2),kNo=kits-kPS,locks=Math.ceil(len/1.4-1e-9),P=pods;cac={panels,n18,n6,n1,kits,kPS,kNo,locks};
+  add('ACDC2400',2*P,'1 per aisle end'+xp);add('ACDC2404',2*P,'1 per aisle end'+xp);add('ACDC2401',2*P,'1 per aisle end'+xp);add('ACDC2408',2*P,'1 per door'+xp);add('ER7BTM04',2*P,'1 pair per aisle end'+xp);
+  add('ACDC2102',panels*P,`${len.toFixed(1)} m ÷ 0.6 m module = ${panels}`+xp);
+  add('ACDC2000',n18*P,`${n18} × 1.8 m`+xp);add('ACDC2001',n6*P,`${n6} × 0.6 m`+xp);add('ACDC2003',n1*P,`${n1} × 0.1 m — total ${len.toFixed(2)} m`+xp);
+  add('ACDC2018',kPS*P,`${kits} kits per ${len.toFixed(1)} m, half with PSU`+xp);add('ACDC2019',kNo*P,'Remaining kits, fed from adjacent PSU'+xp);
+  add('ACDC2017',P,'1 master lock per aisle');add('ACDC2015',(locks-1)*P,`${locks} locks per ${len.toFixed(1)} m, less master`+xp)}
+ if(p.nb)add('NBRK0250A',n,`1 × ${n}`);
+ if(p.acc){add('NBHN125',n,`1 kit × ${n}`);add('NBES0303',n,`1 × ${n}`)}
+ if(p.th){if(PD.basic)add('AP9335TH',n,`1 per rack × ${n} — on the NetBotz sensor port (Basic PDU has no sensor port)`);else if(PD.fam==='easy')add('EPDU-TH3',n,`1 set (3 sensors) × ${n} — Easy PDU sensor port`);else add('AP9335TH',pdus,`1 per rack PDU (${pdus})`)}
+ const blkW=pods?podW:D,perim=2*((len+.3)+(blkW+.3)),blocks=Math.max(1,pods);let seg=0;
+ if(p.leak){seg=Math.ceil(perim/6.1-1e-9);const ropes=Math.ceil(seg/2);add('NBES0308',ropes*blocks,`${seg} × 6.1 m covers ${perim.toFixed(1)} m perimeter`+(blocks>1?` × ${blocks} blocks`:''));add('NBES0309',(seg-ropes)*blocks,'1 extension per rope')}
+ const aisles=pods?pods+1:1,k=Math.ceil(len/4.5-1e-9),smk=p.smoke?aisles*k:0;if(p.smoke)add('NBES0307',smk,`${aisles} hot aisle${aisles>1?'s':''} × ${k}`);
+ if(p.dcim){add('AP9465',1,'1 central appliance');{const dev=PD.basic?(p.nb?n:0):pdus;add('SWDCE1YR-DIGI',dev,PD.basic?`1 per NetBotz appliance (${dev}) — Basic PDUs are not monitored`:`1 per rack PDU (${dev})`)}
+  add('3827GY-5',1,'DCIM kit');add('3827GY-10',2,'DCIM kit');add('3827GY-15',1,'DCIM kit');add('47136WH',4,'DCIM kit');add('AP420',2,'DCIM kit')}
+ if(p.svc){const r8=Math.floor(n/8),rem=n%8,x8=r8+(rem>4?1:0),x4=rem>0&&rem<=4?1:0;
+  add('WASSEM5X8-RK-08',x8,`${x8} × 8 racks`);add('WASSEM5X8-RK-04',x4,`${x4} × 4 racks`);
+  if(cacOn){add('WASSEM5X8-AX-21',n,`1 per rack position (${n})`);add('WASSEM5X8-AX-20',pods,'1 per aisle')}
+  if(p.nb)add('WNSC15',Math.ceil(n/8),`${n} appliances ÷ 8`);
+  if(p.dcim){add('WNSC07',2,'DCIM commissioning');add('WMS1YRHWBASIC-DIGI',1,'1 year')}
+  if(cool)add('WADVEAA-AX-00',units,`1 per InRow unit (${units})`)}
+ add('WUPGEAA-UG-01',p.ups,`${p.ups} UPS units`);
+ /* rows and slots */
+ const pitch=podW+1.2,rowsDef=[],hot=[],podsZ=[],cold=[];
+ const slots=()=>{const s=[],gap=upr?Math.ceil(per/(upr+1)):0;let c=0,u=0;for(let i=0;i<per;i++){s.push('rack');c++;if(upr&&u<upr&&c%gap===0){s.push('cool');u++}}while(u<upr){s.push('cool');u++}for(let i=0;i<p.res;i++)s.push('res');return s};
+ if(!pods){rowsDef.push({z:0,flip:false,l:'A',s:slots()});hot.push(-(D/2+.6));cold.push(D/2+A/2)}
+ else for(let q=0;q<pods;q++){const zc=(q-(pods-1)/2)*pitch;podsZ.push(zc);cold.push(zc);rowsDef.push({z:zc-(A/2+D/2),flip:false,l:LET[2*q],s:slots()},{z:zc+(A/2+D/2),flip:true,l:LET[2*q+1],s:slots()})}
+ if(pods)for(let q=0;q<=pods;q++)hot.push(podsZ[0]-(A/2+D+.6)+q*pitch);
+ const warn=[];const need=p.feeds===2?p.kw:p.kw/1,lim=PD.kva*.8;if(need>lim)warn.push(`IT load ${p.kw} kW per rack exceeds ${lim.toFixed(1)} kVA (80% of one ${p.pdu}). ${p.feeds===2?'With A/B feeds each PDU must carry the full rack load — choose a 3-phase PDU or reduce the load.':'Choose a 3-phase PDU or add a second PDU.'}`);
+ if(p.trough&&W!==.8)warn.push('Roof cable trough AR8571X417 is for 800 mm racks — not included for 750 mm racks.');
+ if(p.cac&&!pods)warn.push('Containment needs two facing rows — not included for a single row.');
+ if(RK.fam!==PD.fam)warn.push(`${p.pdu} is ${PD.fam==='easy'?'an Easy':'a NetShelter'} PDU on a ${RK.fam==='easy'?'Easy Rack':'NetShelter SX'} rack — confirm the 0U mounting with Schneider.`);
+ if(PD.basic)warn.push(`${p.pdu} is a Basic PDU: no metering, no network connection and no sensor port — rack power will not be visible in DCIM.`);if(PD.basic&&p.th&&!p.nb)warn.push('Inlet sensors on Basic PDUs need a NetBotz appliance — enable NetBotz 250A per rack.');
+ if(p.res)warn.push(`${p.res} reserved position${p.res>1?'s':''} per row are included in the containment length; they need racks or aisle fillers when built.`);
+ if(isCrac){if(!crac.ok)warn.push(`Refrigerant equivalent length ${crac.leq.toFixed(1)} m exceeds the ${p.maxeq} m limit — move the condensers closer, reduce bends, or ask Schneider for a long-line kit / alternative.`);if(!p.cac||!pods)warn.push('Downflow CRAC units supply air under the raised floor — perforated floor tiles are needed in the cold aisle (by others).')}
+ const RW=Math.max(14,len+6,isCrac?len+6.2:0),RD=Math.max(9,bw+5.4,isCrac?crac.left*2.2+2:0);
+ return{RW,RD,crac,isCrac,p,RK,PD,cool,n,rows,pods,per,upr,units,len,W,D,A,podW,bw,pdus,cac,cacOn,seg,perim,blocks,smk,aisles,k,trough,items:L,g:{rows:rowsDef,hot,podsZ,cold},warn}}
+
+/* ---------- text outputs ---------- */
+let R0=null;
+function renderText(r){const p=r.p,PD=r.PD,lim=PD.kva*.8,itkw=r.n*p.kw;
+ $('pdunote').textContent=`${PD.type} · ${PD.ph===1?'1-phase':'3-phase'} ${PD.amps} A ${PD.ph===1?'230':'400'} V · ${PD.kva.toFixed(1)} kVA rated`;
+ $('kpis').innerHTML=[[r.n,'Server racks '+p.rack],[r.rows+' × '+r.per,'Rows × racks per row'],[itkw.toFixed(0)+' kW','Design IT load'],[r.pdus,'Rack PDUs '+p.pdu],[r.isCrac?r.crac.u+' + '+r.crac.circ:(r.units||'—'),r.isCrac?'CRAC units + roof condensers':r.cool?'InRow units '+r.cool.pn:'Room cooling by others'],[r.items.length,'BOM line items']].map(k=>`<div><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
+ $('adj').textContent=r.n!==p.n?`Rack count rounded up from ${p.n} to ${r.n} to fill ${r.rows} equal rows.`:'';
+ const w=$('warn');w.hidden=!r.warn.length;w.innerHTML=r.warn.map(x=>`<div>${esc(x)}</div>`).join('');
+ const B=[`<b>Layout:</b> ${r.n} × ${p.rack} (${r.W*1000} W × ${r.D*1000} D mm) in ${r.rows} row${r.rows>1?'s':''} of ${r.per}${r.pods?`, ${r.pods} pod${r.pods>1?'s':''} of two facing rows on ${p.a} mm cold aisles`:''}${r.upr?`, with ${r.upr} InRow unit${r.upr>1?'s':''} per row`:''}${p.res?`, and ${p.res} future position${p.res>1?'s':''} per row`:''}. Row length ${r.len.toFixed(2)} m; block depth ${r.bw.toFixed(1)} m; hot aisles ≥ 1.2 m.`,
+ `<b>Power:</b> ${p.feeds===2?'A/B redundant feeds, two':'single feed, one'} ${p.pdu} per rack — ${PD.desc}. Upstream: ${r.pdus} × ${PD.amps} A ${PD.ph===1?'single-phase IEC 60309 2P+E':'three-phase IEC 60309 3P+N+E'} outlets.`,
+ `<b>Capacity:</b> ${PD.kva.toFixed(2)} kVA per PDU; at 80% ≈ ${lim.toFixed(1)} kVA per rack${p.feeds===2?' with A/B redundancy maintained':''}. Design load ${p.kw} kW per rack, ${itkw.toFixed(0)} kW total${p.kw>lim?' — exceeds the PDU limit':''}.`,
+ r.isCrac?`<b>Cooling:</b> ${r.crac.u} × Uniflair LE DX air-cooled downflow CRAC (TDAV) at ${p.ccap} kW each${p.red?', N+1':''}, for ${r.crac.load.toFixed(0)} kW (IT ${r.crac.itkw.toFixed(0)} kW + ${p.loss}% room gains). Units on the two end walls, ${r.crac.left} + ${r.crac.right}, discharging under the raised floor and returning hot air from the room. ${r.crac.circ} matched air-cooled condenser(s) on the roof.</li><li><b>Refrigerant piping:</b> per circuit ${p.hdist} m horizontal + ${p.rise} m vertical rise + ${p.elb} bends × ${p.eqe} m = <b>${r.crac.leq.toFixed(1)} m equivalent</b> (limit ${p.maxeq} m — ${r.crac.ok?'OK':'EXCEEDED'}). ${r.crac.traps} oil trap(s) on each hot gas riser. Lines insulated; roof sections UV-protected.`:r.cool?`<b>Cooling:</b> ${r.units} × ${r.cool.pn} (${r.cool.desc}), sized at ${p.cap} kW each per aisle${p.red?' with N+1 redundancy':''}. Total design capacity ${(r.units*p.cap).toFixed(0)} kW for ${itkw.toFixed(0)} kW IT load.`:`<b>Cooling:</b> room cooling by others, to remove ${itkw.toFixed(0)} kW IT load plus room losses.`,
+ r.cacOn?`<b>Containment:</b> per aisle — sliding door, header and lock at each end; ${r.cac.panels} ceiling panels; ${r.cac.locks} ceiling locks releasing on fire alarm; ${r.cac.kits} lighting kits.`:`<b>Containment:</b> not included.`,
+ `<b>Monitoring:</b> ${[p.nb&&'NetBotz 250A per rack',p.acc&&'card-access handles and door sensors',p.th&&(r.PD.basic?'1 AP9335TH sensor per rack on NetBotz':r.PD.fam==='easy'?'3 inlet sensors per rack (EPDU-TH3)':'1 AP9335TH sensor per PDU'),p.leak&&`leak rope ${(r.seg*6.1).toFixed(1)} m around ${r.blocks>1?'each rack block':'the rack block'}`,p.smoke&&`${r.smk} smoke sensors`,p.dcim&&'Data Center Expert DCIM'].filter(Boolean).join(', ')||'not included'}.`];
+ $('basis').innerHTML=B.map(x=>`<li>${x}</li>`).join('');
+ let rows='',cur='';const order=['RK','PW','CO','IN','CA','EN','DM','SV'];
+ const items=[...r.items].sort((a,b)=>order.indexOf(CAT[a.pn][0])-order.indexOf(CAT[b.pn][0]));r.sorted=items;
+ for(const it of items){const c=CAT[it.pn];if(c[0]!==cur){cur=c[0];rows+=`<tr class="sec"><td colspan="5">${esc(SEC[cur])}</td></tr>`}
+  rows+=`<tr data-pn="${esc(it.pn)}"><td class="pn" data-l="Part No.">${esc(dp(it.pn))}</td><td data-l="Description">${esc(c[1])}</td><td class="n" data-l="Qty">${it.q}</td><td data-l="Location">${esc(c[2])}</td><td data-l="Basis">${esc(it.basis)}</td></tr>`}
+ $('boq').querySelector('tbody').innerHTML=rows;plan(r)}
+
+function plan(r){const p=r.p,P=$('plan'),g=r.g;const RW=r.RW,RD=r.RD,s=Math.min(700/RW,450/RD),ox=390,oz=255;
+ const X=x=>ox+x*s,Z=z=>oz+z*s;let o='';
+ const rect=(x,z,w,d,a)=>`<rect x="${X(x)}" y="${Z(z)}" width="${w*s}" height="${d*s}" ${a}/>`;
+ const t=(x,z,txt,a='')=>`<text x="${X(x)}" y="${Z(z)}" text-anchor="middle" dominant-baseline="middle" ${a.includes('font-size')?'':'font-size="13"'} ${a.includes('fill')?'':'fill="#1d2848"'} ${a}>${esc(txt)}</text>`;
+ o+=rect(-RW/2,-RD/2,RW,RD,'fill="none" stroke="#1d2848" stroke-width="2"');
+ for(const hz of g.hot)o+=rect(-r.len/2,hz-.6,r.len,1.2,'fill="#e8452c" fill-opacity=".12"')+t(0,hz,'Hot aisle');
+ for(const cz of g.cold)o+=rect(-r.len/2,cz-r.A/2,r.len,r.A,'fill="#bfe3ee"')+t(0,cz,(r.cacOn?'Contained cold aisle — ':'Cold aisle — ')+r.A.toFixed(1)+' m');
+ const fs=Math.max(7,Math.min(13,r.W*s*.34));
+ for(const row of g.rows){let x=-r.len/2,i=0;for(const sl of row.s){const w=sl==='cool'?.3:r.W;
+  if(sl==='rack'){i++;o+=rect(x,row.z-r.D/2,w,r.D,'fill="#22282d" stroke="#fff" stroke-width="1.2"')+t(x+w/2,row.z,row.l+String(i).padStart(2,'0'),`fill="#fff" font-size="${fs}"`)}
+  else if(sl==='cool')o+=rect(x,row.z-r.D/2,w,r.D,'fill="#213861" stroke="#fff" stroke-width="1.2"')+t(x+w/2,row.z,'C',`fill="#99c74d" font-size="${fs}" font-weight="700"`);
+  else o+=rect(x+.03,row.z-r.D/2+.03,w-.06,r.D-.06,'fill="none" stroke="#7d8b91" stroke-dasharray="4 3"')+t(x+w/2,row.z,'F',`fill="#7d8b91" font-size="${fs}"`);
+  x+=w}}
+ if(p.leak){if(r.pods)for(const pz of g.podsZ)o+=rect(-r.len/2-.15,pz-r.podW/2-.15,r.len+.3,r.podW+.3,'fill="none" stroke="#d4a90f" stroke-width="2.5" stroke-dasharray="7 5"');else o+=rect(-r.len/2-.15,-r.D/2-.15,r.len+.3,r.D+.3,'fill="none" stroke="#d4a90f" stroke-width="2.5" stroke-dasharray="7 5"')}
+ if(r.cacOn)for(const pz of g.podsZ)for(const x of[-r.len/2,r.len/2])o+=`<line x1="${X(x)}" y1="${Z(pz-r.A/2)}" x2="${X(x)}" y2="${Z(pz+r.A/2)}" stroke="#a82624" stroke-width="6"/>`;
+ if(p.smoke)for(const hz of g.hot)for(let i=0;i<r.k;i++){const x=-r.len/2+r.len*(i+.5)/r.k;o+=`<circle cx="${X(x)}" cy="${Z(hz+.32)}" r="6" fill="#99c74d"/>`}
+ if(r.isCrac){const c=r.crac;
+  const put=(cnt,side)=>{for(let k=0;k<cnt;k++){const z=-((cnt-1)*2.2)/2+k*2.2,x=side*(RW/2-.45);o+=rect(x-.45,z-.875,.9,1.75,'fill="#99c74d" stroke="#1d2848" stroke-width="1.2"')+t(x,z,'CRAC','font-size="11" font-weight="700"');
+   o+=`<polyline points="${X(x)},${Z(z)} ${X(x)},${Z(-RD/2+.4)} ${X(-RW/2+.4)},${Z(-RD/2+.4)}" fill="none" stroke="#a82624" stroke-width="1.5" stroke-dasharray="5 3"/>`}};
+  put(c.left,-1);put(c.right,1);o+=rect(-RW/2+.1,-RD/2+.1,.6,.6,'fill="#a82624"')+t(-RW/2+1.7,-RD/2+1.05,'Riser to roof','font-size="11" fill="#a82624" font-weight="700"')}
+ const top=g.hot[0]-.6;o+=`<line x1="${X(-r.len/2)}" y1="${Z(top-.4)}" x2="${X(r.len/2)}" y2="${Z(top-.4)}" stroke="#1d2848" marker-start="url(#ar)" marker-end="url(#ar)"/>`+t(0,top-.75,r.len.toFixed(2)+' m','font-weight="700"');
+ const bz0=r.pods?g.podsZ[0]-r.podW/2:-r.D/2,bz1=r.pods?g.podsZ[g.podsZ.length-1]+r.podW/2:r.D/2;
+ o+=`<line x1="${X(r.len/2+.5)}" y1="${Z(bz0)}" x2="${X(r.len/2+.5)}" y2="${Z(bz1)}" stroke="#1d2848" marker-start="url(#ar)" marker-end="url(#ar)"/>`+t(r.len/2+1.2,(bz0+bz1)/2,(bz1-bz0).toFixed(2)+' m','font-weight="700"');
+ const ly=RD/2+.55;o+=`<g font-size="12" fill="#1d2848"><rect x="${X(-RW/2)}" y="${Z(ly)-7}" width="12" height="12" fill="#213861"/><text x="${X(-RW/2)+18}" y="${Z(ly)+4}">C = InRow cooling unit</text><rect x="${X(-RW/2)+170}" y="${Z(ly)-7}" width="12" height="12" fill="none" stroke="#7d8b91" stroke-dasharray="3 2"/><text x="${X(-RW/2)+188}" y="${Z(ly)+4}">F = future position</text>${r.isCrac?`<rect x="${X(-RW/2)+330}" y="${Z(ly)-7}" width="12" height="12" fill="#99c74d"/><text x="${X(-RW/2)+348}" y="${Z(ly)+4}">CRAC — piping to roof (dashed)</text>`:''}</g>`;
+ P.innerHTML='<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d2848"/></marker></defs>'+o}
+
+/* ---------- 3D ---------- */
+const host=$('stage'),labWrap=$('labs'),info=$('info');let G3=null;
+if(window.THREE&&THREE.OrbitControls){
+ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const Rn=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});Rn.setPixelRatio(Math.min(devicePixelRatio,2));host.prepend(Rn.domElement);
+ const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(40,1,.05,300);
+ const O=new THREE.OrbitControls(C,Rn.domElement);O.enableDamping=true;O.maxPolarAngle=Math.PI*.495;O.minDistance=.6;O.maxDistance=80;
+ S.add(new THREE.HemisphereLight(0xffffff,0x8a9aa0,.95));const d1=new THREE.DirectionalLight(0xffffff,.7);d1.position.set(6,10,5);S.add(d1);const d2=new THREE.DirectionalLight(0xffffff,.3);d2.position.set(-6,5,-7);S.add(d2);
+ const setBg=()=>{S.background=new THREE.Color(getComputedStyle(host).backgroundColor)};setBg();
+ new MutationObserver(setBg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o||{}));
+ const bx=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o};
+ const cyl=(r,h,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,18),m);o.position.set(x,y,z);return o};
+ let perfT=null;const perf=()=>{if(perfT)return perfT;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#1f252a';g.fillRect(0,0,64,64);g.globalCompositeOperation='destination-out';for(let y=4;y<64;y+=8)for(let x=4;x<64;x+=8){g.beginPath();g.arc(x,y,2.7,0,7);g.fill()}perfT=new THREE.CanvasTexture(c);perfT.wrapS=perfT.wrapT=THREE.RepeatWrapping;perfT.repeat.set(13,32);return perfT};
+ const doorM=()=>M(0x1f252a,{map:perf(),transparent:true,alphaTest:.35,side:THREE.DoubleSide,roughness:.5,metalness:.3});
+ let pick=[],idM={},expl=[],labels=[],air=[],root=null,view='hall',cur=null;
+ function tag(m,id,v){m.material=m.material.clone();m.userData.id=id;m.userData.view=v;m.userData.e0=m.material.emissive?m.material.emissive.getHex():0;pick.push(m);(idM[id]=idM[id]||[]).push(m);return m}
+ function label(txt,pos,v){const e=document.createElement('div');e.className='lab';e.textContent=txt;labWrap.appendChild(e);labels.push({e,pos,v})}
+ function rackDC(v,ex,o,r){const p=r.p,g=new THREE.Group(),W=r.W,H=1.991,D=r.D,ns=r.RK.fam==='ns';
+  const a=(m,id,dir)=>{tag(m,id,v);g.add(m);if(ex){m.userData.base=m.position.clone();m.userData.dir=new THREE.Vector3(...(dir||[0,0,0]));expl.push(m)}return m};
+  const body=M(0x22282d,{roughness:.5}),rk=p.rack;
+  a(bx(.02,H,D,body,-W/2+.01,H/2,0),rk,[-.7,0,0]);a(bx(.02,H,D,body,W/2-.01,H/2,0),rk,[.7,0,0]);a(bx(W,.025,D,body,0,H-.012,0),rk,[0,1,0]);a(bx(W,.07,D,M(0x111417),0,.035,0),rk,[0,-.2,0]);
+  const fd=new THREE.Mesh(new THREE.PlaneGeometry(W-.02,H-.08),doorM());fd.position.set(0,H/2,D/2+.004);a(fd,rk,[0,0,1.1]);
+  if(ns)for(const s of[-1,1]){const rd=new THREE.Mesh(new THREE.PlaneGeometry(W/2-.015,H-.08),doorM());rd.position.set(s*W/4,H/2,-D/2-.004);rd.rotation.y=Math.PI;a(rd,rk,[s*.3,0,-1.1])}
+  else{const rd=new THREE.Mesh(new THREE.PlaneGeometry(W-.02,H-.08),doorM());rd.position.set(0,H/2,-D/2-.004);rd.rotation.y=Math.PI;a(rd,rk,[0,0,-1.1])}
+  if(p.nb){a(bx(.44,.044,.36,M(0x2b3036),0,H-.12,D/2-.31),'NBRK0250A',[0,.55,1.4]);a(bx(.44,.044,.006,M(0x99c74d,{emissive:0x1c2a0c}),0,H-.12,D/2-.128),'NBRK0250A',[0,.55,1.4])}
+  if(o.dcim&&p.dcim)a(bx(.44,.044,.6,M(0x5a6a72),0,H-.17,D/2-.43),'AP9465',[0,.3,1.6]);
+  const bl=ns?'AR8136BLK':'ER7BP1U';for(let k=0;k<Math.min(10,p.blank);k++)a(bx(.44,.042,.008,M(0x15191c),0,.12+k*.0445,D/2-.13),bl,[0,0,.9]);
+  const ph3=r.PD.ph===3||r.PD.amps===32&&r.PD.kva>8;for(const s of(p.feeds===2?[-1,1]:[-1])){a(bx(ph3?.065:.056,1.75,.055,M(0x1b1f23),s*(W/2-.08),.98,-D/2+.1),p.pdu,[s*1.5,0,-.8]);a(bx(.07,.07,.058,M(s<0?0xa82624:0x213861),s*(W/2-.08),1.8,-D/2+.1),p.pdu,[s*1.5,0,-.8])}
+  if(!ns)for(const s of[-1,1])a(bx(.03,1.85,.07,M(0x8d979c,{metalness:.5}),s*(W/2-.13),1.0,-D/2+.22),'ER7RCC42',[s,0,-.35]);
+  if(p.cords)for(let k=0;k<6;k++)a(bx(.52,.008,.008,M(0x0d0d0d),0,1+k*.09,-D/2+.16),'AP8704S-WW',[0,-.15,-1.3]);
+  if(p.th){if(r.PD.basic)a(bx(.035,.035,.02,M(0xf2f2f2),.31,1.1,D/2-.06),'AP9335TH',[.8,0,1.1]);else if(r.PD.fam==='easy')for(const y of[.4,1,1.6])a(bx(.035,.035,.02,M(0xf2f2f2),.31,y,D/2-.06),'EPDU-TH3',[.8,0,1.1]);else for(const y of(p.feeds===2?[.7,1.5]:[1.1]))a(bx(.035,.035,.02,M(0xf2f2f2),.31,y,D/2-.06),'AP9335TH',[.8,0,1.1])}
+  if(p.acc){a(bx(.05,.02,.03,M(0xf2f2f2),-.3,H-.06,D/2-.03),'NBES0303',[-.5,.6,1.1]);a(bx(.025,.16,.03,M(0x9aa4aa,{metalness:.6}),W/2-.04,1.05,D/2+.025),'NBHN125',[.7,0,1.4]);a(bx(.025,.16,.03,M(0x9aa4aa,{metalness:.6}),W/2-.04,1.05,-D/2-.025),'NBHN125',[.7,0,-1.4])}
+  if(r.trough){a(bx(W-.02,.09,.3,M(0x3b4247),0,H+.045,-.3),'AR8571X417',[0,1.3,-.3]);a(bx(W-.02,.13,.008,M(0x5c666c),0,H+.065,-.47),'AR8172BLKX417',[0,1.6,-.7]);a(bx(W-.02,.13,.008,M(0x8a959a),0,H+.065,-.12),'AR8173BLKX417',[0,1.6,.2])}
+  return g}
+ function inrow(r){const g=new THREE.Group(),H=1.991,D=1.095,pn=r.cool.pn;const m=tag(bx(.3,H,D,M(0xdfe3e8,{roughness:.4}),0,H/2,0),pn,'hall');g.add(m);
+  const gr=tag(bx(.26,1.6,.01,M(0x5c666c),0,1.0,D/2+.006),pn,'hall');g.add(gr);const sc=tag(bx(.12,.08,.012,M(0x213861,{emissive:0x0a1430}),0,1.75,D/2+.01),pn,'hall');g.add(sc);return g}
+ function build(r){const p=r.p,g0=r.g;
+  if(root){S.remove(root);root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}
+  labels.forEach(l=>l.e.remove());pick=[];idM={};expl=[];labels=[];air=[];root=new THREE.Group();S.add(root);cur=r;
+  const hall=new THREE.Group(),rk=new THREE.Group(),cg3=new THREE.Group();root.add(hall,rk,cg3);hall.userData.v='hall';rk.userData.v='rack';cg3.userData.v='cool';
+  const H=1.991,len=r.len,A=r.A,D=r.D,RW=r.RW,RD=r.RD;
+  const ah=(m,id)=>{tag(m,id,'hall');hall.add(m);return m};
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(RW,RD),M(0xe6e9e2,{roughness:.9}));fl.rotation.x=-Math.PI/2;hall.add(fl);
+  const ol=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(RW,3.2,RD)),new THREE.LineBasicMaterial({color:0x7d8b91,transparent:true,opacity:.4}));ol.position.y=1.6;hall.add(ol);
+  for(const cz of g0.cold){const ca=new THREE.Mesh(new THREE.PlaneGeometry(len,A),new THREE.MeshBasicMaterial({color:0x8fc6d8,transparent:true,opacity:.55}));ca.rotation.x=-Math.PI/2;ca.position.set(0,.003,cz);hall.add(ca)}
+  for(const z of g0.hot){const h=new THREE.Mesh(new THREE.PlaneGeometry(len,1.2),new THREE.MeshBasicMaterial({color:0xe8452c,transparent:true,opacity:.13}));h.rotation.x=-Math.PI/2;h.position.set(0,.004,z);hall.add(h)}
+  const ghost=new THREE.MeshStandardMaterial({color:0x7d8b91,transparent:true,opacity:.12});
+  g0.rows.forEach((row,ri)=>{let x=-len/2,i=0;for(const sl of row.s){const w=sl==='cool'?.3:r.W;let g;
+   if(sl==='rack'){g=rackDC('hall',false,{dcim:ri===0&&i===0},r);i++}else if(sl==='cool'){g=inrow(r)}else{g=new THREE.Group();const b=bx(w-.02,H,D,ghost,0,H/2,0);const e=new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry),new THREE.LineDashedMaterial({color:0x7d8b91,dashSize:.06,gapSize:.04}));e.computeLineDistances();b.add(e);g.add(b)}
+   g.position.set(x+w/2,0,row.z);if(row.flip)g.rotation.y=Math.PI;hall.add(g);x+=w}});
+  if(r.cacOn)for(const pz of g0.podsZ){const c=r.cac,glass=M(0xbfe3ee,{transparent:true,opacity:.42,roughness:.15,metalness:0,side:THREE.DoubleSide}),pw=len/c.panels;
+   for(let i=0;i<c.panels;i++)ah(bx(pw-.012,.012,A+.02,glass,-len/2+pw*(i+.5),H+.03,pz),'ACDC2102');
+   let x=-len/2;for(const [L,id] of[...Array(c.n18).fill([1.8,'ACDC2000']),...Array(c.n6).fill([.6,'ACDC2001']),...Array(c.n1).fill([.1,'ACDC2003'])]){const l=Math.min(L,len/2-x);if(l>0)ah(bx(l-.006,.045,.05,M(0x9aa4aa,{metalness:.6}),x+l/2,H+.02,pz-A/2),id);x+=L}
+   for(let i=0;i<c.locks;i++)ah(bx(.1,.05,.12,M(i?0x9aa4aa:0x5a6a72,{metalness:.4}),-len/2+len*(i+.5)/c.locks,H+.06,pz),i?'ACDC2015':'ACDC2017');
+   for(let i=0;i<c.kits;i++)ah(bx(Math.min(1,len/c.kits*.8),.02,.06,M(0xffffff,{emissive:0xfff6d8,emissiveIntensity:.9}),-len/2+len*(i+.5)/c.kits,H+.012,pz),i%2?'ACDC2019':'ACDC2018');
+   for(const s of[-1,1]){const xx=s*(len/2+.03);for(const z of[pz-A/2,pz+A/2]){ah(bx(.05,H,.05,M(0x8d979c,{metalness:.5}),xx,H/2,z),'ACDC2404');ah(bx(.1,.02,.1,M(0x5c666c),xx,.01,z),'ER7BTM04')}
+    ah(bx(.06,.12,A+.05,M(0x8d979c,{metalness:.5}),xx,H-.06,pz),'ACDC2401');const gl=M(0xbfe3ee,{transparent:true,opacity:.35,roughness:.1,metalness:0,side:THREE.DoubleSide});
+    ah(bx(.02,H-.16,A/2,gl,xx+s*.03,(H-.16)/2+.02,pz-A/4),'ACDC2400');ah(bx(.02,H-.16,A/2,gl,xx+s*.055,(H-.16)/2+.02,pz+A/4),'ACDC2400');ah(bx(.03,.12,.05,M(0x22282d),xx+s*.075,1,pz+.03),'ACDC2408')}}
+  if(p.leak){const blocks=r.pods?g0.podsZ.map(z=>[z,r.podW]):[[0,D]];for(const [bz,bw] of blocks){const x0=len/2+.15,z0=bw/2+.15,pts=[[-x0,bz-z0],[x0,bz-z0],[x0,bz+z0],[-x0,bz+z0],[-x0,bz-z0]],cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+   const at=d=>{for(let i=1;i<pts.length;i++)if(d<=cum[i]+1e-9){const k=(d-cum[i-1])/(cum[i]-cum[i-1]);return[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*k,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*k]}return pts[pts.length-1]};
+   const tot=cum[cum.length-1];for(let sgi=0;sgi<r.seg;sgi++){const a0=Math.min(tot,sgi*6.1),b0=Math.min(tot,(sgi+1)*6.1);if(b0<=a0)break;const br=[a0,...cum.filter(c=>c>a0&&c<b0),b0],id=sgi%2?'NBES0309':'NBES0308';
+    for(let j=1;j<br.length;j++){const pa=at(br[j-1]),pb=at(br[j]),L=Math.hypot(pb[0]-pa[0],pb[1]-pa[1]);if(L<.01)continue;const hz=Math.abs(pb[0]-pa[0])>.001;ah(bx(hz?L:.025,.02,hz?.025:L,M(sgi%2?0xd9b62e:0xf1d04b,{emissive:0x2a2000}),(pa[0]+pb[0])/2,.012,(pa[1]+pb[1])/2),id)}}}}
+  if(p.smoke)for(const z of g0.hot)for(let i=0;i<r.k;i++){const x=-len/2+len*(i+.5)/r.k;ah(cyl(.07,.045,M(0xf4f4f4),x,2.6,z),'NBES0307');ah(cyl(.04,.015,M(0x99c74d,{emissive:0x1c2a0c}),x,2.57,z),'NBES0307');ah(bx(.01,.6,.01,M(0x9aa4aa),x,2.92,z),'NBES0307')}
+  const cg=new THREE.ConeGeometry(.045,.13,8),cm=new THREE.MeshBasicMaterial({color:0x2e8fb3,transparent:true,opacity:.8}),hm=new THREE.MeshBasicMaterial({color:0xe8452c,transparent:true,opacity:.75});
+  for(const cz of g0.cold)for(let i=0;i<Math.round(len/.6);i++){const m=new THREE.Mesh(cg,cm);m.userData={x:-len/2+.3+i*.6,z:cz+(i%2?-A/5:A/5),ph:(i*.37)%1,lo:.05,hi:1.85};air.push(m);hall.add(m)}
+  for(const z of g0.hot)for(let i=0;i<Math.round(len/.9);i++){const m=new THREE.Mesh(cg,hm);m.userData={x:-len/2+.45+i*.9,z,ph:(i*.29)%1,lo:.4,hi:2.5};air.push(m);hall.add(m)}
+  const V=(x,y,z)=>{const v=new THREE.Vector3(x,y,z);return()=>v};
+  if(r.isCrac){const c=r.crac,hg=M(0xa82624),lq=M(0x213861),rz=-RD/2+.4,rx=-RW/2+.4,unitsPos=[];
+   const crac=(grp,x,z,side,v)=>{const u=new THREE.Group();const b=tag(bx(.9,1.98,1.75,M(0xe9ecef,{roughness:.4}),0,.99,0),'TDAV',v);u.add(b);
+    u.add(tag(bx(.01,1.5,1.5,M(0x8d979c),side*-.455,1.05,0),'TDAV',v));u.add(tag(bx(.012,.12,.2,M(0x99c74d,{emissive:0x1c2a0c}),side*-.458,1.75,0),'TDAV',v));u.position.set(x,0,z);grp.add(u);return u};
+   const zs=(cnt)=>Array.from({length:cnt},(_,k)=>-((cnt-1)*2.2)/2+k*2.2);
+   for(const [cnt,side] of[[c.left,-1],[c.right,1]])for(const z of zs(cnt)){const x=side*(RW/2-.45);crac(hall,x,z,side,'hall');unitsPos.push([x,z]);
+    const pipe=(m,dz)=>{const y=3.0+dz*.06;ah(bx(.05,3.0-1.98,.05,m,x,(1.98+y)/2,z+dz*.1),m===hg?'IN-HG':'IN-LQ');ah(bx(.05,.05,Math.abs(rz-z),m,x,y,(z+rz)/2+dz*.1),m===hg?'IN-HG':'IN-LQ');ah(bx(Math.abs(x-rx),.05,.05,m,(x+rx)/2,y,rz+dz*.1),m===hg?'IN-HG':'IN-LQ')};pipe(hg,0);pipe(lq,1)}
+   ah(bx(.6,3.2,.6,M(0xa82624,{transparent:true,opacity:.35}),rx,1.6,rz),'IN-HG');
+   label('Riser to roof',V(rx,3.3,rz),'hall');label(`CRAC × ${c.u}`,V(-(RW/2-.45),2.3,0),'hall');
+   /* cooling system view: room + riser + roof + condensers */
+   const H2=3.2,roofY=H2+p.rise,ol2=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(RW,H2,RD)),new THREE.LineBasicMaterial({color:0x1d2848}));ol2.position.y=H2/2;cg3.add(ol2);
+   const fl2=new THREE.Mesh(new THREE.PlaneGeometry(RW,RD),M(0xe6e9e2,{roughness:.9}));fl2.rotation.x=-Math.PI/2;cg3.add(fl2);
+   for(const row of g0.rows){const b=new THREE.Mesh(new THREE.BoxGeometry(len,1.991,D),M(0x22282d,{transparent:true,opacity:.35}));b.position.set(0,1,row.z);cg3.add(b)}
+   for(const [cnt,side] of[[c.left,-1],[c.right,1]])for(const z of zs(cnt))crac(cg3,side*(RW/2-.45),z,side,'cool');
+   const roof=new THREE.Mesh(new THREE.BoxGeometry(RW,.2,RD),M(0xc6c7cb,{transparent:true,opacity:.45}));roof.position.y=roofY-.1;cg3.add(roof);
+   const shaft=new THREE.Mesh(new THREE.BoxGeometry(.6,roofY,.6),M(0xa82624,{transparent:true,opacity:.3}));shaft.position.set(rx,roofY/2,rz);tag(shaft,'IN-HG','cool');cg3.add(shaft);
+   const hd=Math.max(1,p.hdist),cols=Math.min(c.circ,Math.max(1,Math.floor((RW-2)/3))),rowsN=Math.ceil(c.circ/cols);
+   for(let i=0;i<c.circ;i++){const cx=rx+1.8+(i%cols)*3,cz=rz+1.6+Math.floor(i/cols)*2,u=new THREE.Group();
+    u.add(tag(bx(2.4,1.0,1.2,M(0xdfe3e8,{roughness:.4}),0,.9,0),'CRAC-COND','cool'));for(const fx of[-.6,.6])u.add(tag(cyl(.42,.03,M(0x5c666c),fx,1.42,0),'CRAC-COND','cool'));for(const lx of[-1.1,1.1])for(const lz of[-.5,.5])u.add(bx(.05,.4,.05,M(0x8d979c),lx,.2,lz));
+    u.position.set(cx,roofY,cz);cg3.add(u);
+    for(const [m,dz] of[[hg,0],[lq,.12]]){const pp=tag(bx(Math.abs(cx-rx),.05,.05,m,(cx+rx)/2,roofY+.15,rz+dz),m===hg?'IN-HG':'IN-LQ','cool');cg3.add(pp);const pz=tag(bx(.05,.05,Math.abs(cz-rz),m,cx,roofY+.15,(cz+rz)/2+dz),m===hg?'IN-HG':'IN-LQ','cool');cg3.add(pz)}}
+   for(let k=1;k<=c.traps;k++){const tr=tag(bx(.18,.12,.18,M(0xa82624),rx+.35,k*6,rz),'IN-TRAP','cool');cg3.add(tr)}
+   label(`Indoor CRAC units × ${c.u} — data center room`,V(0,H2+.4,0),'cool');label(`Outdoor condensers × ${c.circ} — roof`,V(rx+1.8,roofY+2,rz+1.6),'cool');
+   label(`Vertical rise ${p.rise} m · ${c.traps} oil trap(s)`,V(rx-.6,roofY/2,rz),'cool');label(`Equivalent length ${c.leq.toFixed(1)} m / limit ${p.maxeq} m`,V(rx,roofY+.9,rz),'cool')}
+  for(const row of g0.rows)label(`Row ${row.l} — ${row.l}01…${row.l}${String(r.per).padStart(2,'0')}`,V(0,2.6,row.z+(row.flip?.4:-.4)),'hall');
+  for(const cz of g0.cold)label(r.cacOn?'Contained cold aisle':'Cold aisle',V(0,2.3,cz),'hall');
+  if(r.cool){const row=g0.rows[0];let x=-len/2;for(const sl of row.s){const w=sl==='cool'?.3:r.W;if(sl==='cool'){label(r.cool.pn,V(x+w/2,2.15,row.z),'hall');break}x+=w}}
+  if(p.res){const row=g0.rows[0];label('Future positions',V(len/2-p.res*r.W/2,2.15,row.z),'hall')}
+  rk.add(rackDC('rack',true,{dcim:true},r));
+  {const seen=new Set();rk.traverse(m=>{const id=m.userData&&m.userData.id;if(!id||seen.has(id)||!m.isMesh)return;seen.add(id);const w=new THREE.Vector3();label(id,()=>m.getWorldPosition(w),'rack')})}
+  explode();setView(view,true);sel=null}
+ function explode(){const v=$('ex').value/100;for(const m of expl)m.position.copy(m.userData.base).addScaledVector(m.userData.dir,v*.85)}
+ $('ex').addEventListener('input',explode);
+ let tw=null;function fly(p,t){if(RM){C.position.set(...p);O.target.set(...t);return}tw={p0:C.position.clone(),t0:O.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...t),s:performance.now()}}
+ function camFor(v){if(v==='cool'&&cur&&cur.isCrac){const h=3.2+cur.p.rise,k=Math.max(cur.RW,h*1.2);return[[k*.9,h*.75+4,k*1.05],[0,h/2,0]]}if(v==='hall'){const k=cur?Math.max(1,cur.len/8,cur.bw/3.6):1;return[[9.5*k,7*k,9.5*k],[0,.9,0]]}return[[2.8,2.3,3.4],[0,1.15,0]]}
+ function setView(v,instant){if(v==='cool'&&!(cur&&cur.isCrac))v='hall';view=v;$('tabcool').hidden=!(cur&&cur.isCrac);root.children.forEach(g=>g.visible=g.userData.v===v);document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('exw').style.display=v==='hall'?'none':'flex';const [p,t]=camFor(v);if(instant){C.position.set(...p);O.target.set(...t)}else fly(p,t)}
+ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
+ let hov=null,sel=null;
+ const paint=(id,on,col)=>(idM[id]||[]).forEach(m=>{if(m.material.emissive)m.material.emissive.setHex(on?col:m.userData.e0)});
+ function setSel(id){if(sel)paint(sel,false);sel=id;if(id){paint(id,true,0xa82624);const c=CAT[id],q=(cur.items.find(i=>i.pn===id)||{}).q;info.innerHTML=c?`<b>${esc(dp(id)==='—'?c[1]:dp(id))}</b> · ${esc(c[1])} · Qty <b>${esc(q??'—')}</b> · ${esc(c[2])}`:esc(id)}else info.textContent='Tap any part to show its part number and quantity.'}
+ const rc=new THREE.Raycaster(),mp=new THREE.Vector2();const vis=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+ function hit(e){const b=Rn.domElement.getBoundingClientRect();mp.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);rc.setFromCamera(mp,C);const h=rc.intersectObjects(pick,false).find(x=>vis(x.object));return h?h.object.userData.id:null}
+ let down=null;Rn.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+ Rn.domElement.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6)setSel(hit(e));down=null});
+ Rn.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons)return;const id=hit(e);if(id===hov)return;if(hov&&hov!==sel)paint(hov,false);hov=id;if(id&&id!==sel)paint(id,true,0x3a3a3a);Rn.domElement.style.cursor=id?'pointer':'grab'});
+ const size=()=>{const w=host.clientWidth,h=host.clientHeight;Rn.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()};const ro=new ResizeObserver(size);ro.observe(host);size();
+ function snap(){const keep=view,cp=C.position.clone(),ct=O.target.clone(),out={},w=1200,h=760,ow=host.clientWidth,oh=host.clientHeight;Rn.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix();
+  for(const v of(cur.isCrac?['hall','rack','cool']:['hall','rack'])){root.children.forEach(g=>g.visible=g.userData.v===v);const [p,t]=camFor(v);C.position.set(...p);O.target.set(...t);C.lookAt(O.target);Rn.render(S,C);out[v]=Rn.domElement.toDataURL('image/png')}
+  Rn.setSize(ow,oh,false);C.aspect=ow/oh;C.updateProjectionMatrix();C.position.copy(cp);O.target.copy(ct);root.children.forEach(g=>g.visible=g.userData.v===keep);return out}
+ const tmp=new THREE.Vector3();
+ function loop(now){requestAnimationFrame(loop);if(tw){let k=Math.min(1,(now-tw.s)/750);k=k<.5?2*k*k:1-(-2*k+2)**2/2;C.position.lerpVectors(tw.p0,tw.p1,k);O.target.lerpVectors(tw.t0,tw.t1,k);if(k>=1)tw=null}
+  O.update();const t=RM?0:now/1000;for(const m of air){const u=m.userData,f=(u.ph+t*.28)%1;m.position.set(u.x,u.lo+(u.hi-u.lo)*f,u.z)}
+  Rn.render(S,C);const w=host.clientWidth,h=host.clientHeight;
+  for(const l of labels){if(l.v!==view){l.e.style.display='none';continue}tmp.copy(l.pos()).project(C);if(tmp.z>1||tmp.z<-1){l.e.style.display='none';continue}l.e.style.display='';l.e.style.transform=`translate(${Math.round((tmp.x*.5+.5)*w-l.e.offsetWidth/2)}px,${Math.round((-tmp.y*.5+.5)*h-l.e.offsetHeight-6)}px)`}}
+ requestAnimationFrame(loop);
+ G3={build,snap,setSel,setView,getView:()=>view,has:id=>!!idM[id],viewOf:id=>{const vs=(idM[id]||[]).map(m=>m.userData.view);return vs.includes('hall')?'hall':vs[0]}};
+}else host.insertAdjacentHTML('beforeend','<p style="padding:24px">The 3D viewer could not be loaded. Please open this page in a current browser with an internet connection.</p>');
+
+/* ---------- run & export ---------- */
+function run(){const p=readIn();try{localStorage.setItem('dcstudy3',JSON.stringify(p))}catch(e){}R0=study(p);renderText(R0);if(G3)G3.build(R0)}
+$('f').addEventListener('submit',e=>{e.preventDefault();run();if(innerWidth<900)$('kpis').scrollIntoView({behavior:'smooth'})});
+let tmr=null;$('f').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(run,350)});
+$('boq').addEventListener('click',e=>{const tr=e.target.closest('tr[data-pn]');if(!tr||!G3)return;const id=tr.dataset.pn;if(!G3.has(id))return;const v=G3.viewOf(id);if(v&&v!==G3.getView())G3.setView(v);G3.setSel(id);$('stage').scrollIntoView({behavior:'smooth',block:'center'})});
+const msg=t=>{$('copied').textContent=t};
+function csv(){const p=R0.p,q=v=>'"'+String(v).replace(/"/g,'""')+'"';const lines=[['Project',p.name],['Client',p.client],[],['Part No.','Description','Qty','Location','Basis']].map(r=>r.map(q).join(','));
+ for(const it of R0.sorted){const c=CAT[it.pn];lines.push([dp(it.pn),c[1],it.q,c[2],it.basis].map(q).join(','))}return lines.join('\r\n')}
+const fname=ext=>(R0.p.name||'Project').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'-DC-Study.'+ext;
+let DL=null;const dlReady=(window.claude&&claude.use)?claude.use('downloads').then(d=>{DL=d;return d}).catch(()=>null):Promise.resolve(null);
+async function save(name,data,fallback){if(!DL){if(fallback)return fallback();msg('Saving files is not available in this view.');return}
+ try{await DL.save({filename:name,data});msg('Saved '+name+'.')}catch(e){const c=e&&e.code;msg(c==='declined'?'Save cancelled.':c==='host_unavailable'?'This app cannot save files — open the page in a browser on a computer.':c==='rate_limited'?'Another save is in progress — try again in a moment.':'The file could not be saved here.')}}
+$('copy').addEventListener('click',async()=>{if(!R0)return;try{await navigator.clipboard.writeText(csv());msg('BOM copied — paste it into Excel.')}catch(e){msg('Copy was blocked by the browser.')}});
+$('dcsv').addEventListener('click',()=>{if(R0)save(fname('csv'),csv())});
+function report(){const r=R0,p=r.p,shots=G3?G3.snap():{},logo=document.querySelector('.logo').src,today=new Date().toISOString().slice(0,10);
+ const inRows=[['Racks',`${r.n} × ${p.rack} — ${r.RK.desc}`],['Layout',`${r.rows} row(s) × ${r.per} racks${r.pods?`, ${r.pods} contained cold aisle(s), ${p.a} mm`:''}${p.res?`, ${p.res} future position(s) per row`:''}`],['Design IT load',`${p.kw} kW per rack, ${(r.n*p.kw).toFixed(0)} kW total`],['Rack PDU',`${p.feeds} × ${p.pdu} per rack — ${r.PD.type}, ${r.PD.ph===1?'1-phase':'3-phase'} ${r.PD.amps} A`],['Cooling',r.isCrac?`${r.crac.u} × Uniflair LE DX TDAV at ${p.ccap} kW${p.red?', N+1':''} + ${r.crac.circ} roof condensers; piping ${p.hdist} m + ${p.rise} m rise, ${r.crac.leq.toFixed(1)} m equivalent`:r.cool?`${r.units} × ${r.cool.pn} at ${p.cap} kW${p.red?', N+1 per aisle':''}`:'Room cooling by others'],['Containment',r.cacOn?'Cold aisle containment':'Not included'],['Monitoring',[p.nb&&'NetBotz 250A',p.acc&&'card access + door sensors',p.th&&'inlet T/H sensors',p.leak&&'leak detection',p.smoke&&'smoke sensors',p.dcim&&'DCIM'].filter(Boolean).join(', ')||'—'],['Services',p.svc?'Assembly, installation, 1-year support':'Not included']];
+ let bom='',cur='';for(const it of r.sorted){const c=CAT[it.pn];if(c[0]!==cur){cur=c[0];bom+=`<tr class="sec"><td colspan="5">${esc(SEC[cur])}</td></tr>`}bom+=`<tr><td class="pn">${esc(dp(it.pn))}</td><td>${esc(c[1])}</td><td class="n">${it.q}</td><td>${esc(c[2])}</td><td>${esc(it.basis)}</td></tr>`}
+ const img=(k,cap)=>shots[k]?`<figure><img src="${shots[k]}" alt="${cap}"><figcaption>${cap}</figcaption></figure>`:'';
+ const warn=r.warn.length?`<h2>Notes</h2><ul>${r.warn.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+ return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(p.name)} — Data Center Study</title><style>
+@page{size:A4;margin:14mm}@media screen{body{max-width:960px;margin:0 auto!important;padding:0 18px 40px}}*{box-sizing:border-box}body{font:11pt/1.45 'Segoe UI',Arial,sans-serif;color:#1d2848;margin:0}
+.bar{background:#1d2848;color:#fff;padding:14px 18px;border-bottom:5px solid #c6c7cb;display:flex;gap:16px;align-items:center}.bar img{height:46px;background:#fff;border-radius:6px;padding:5px 10px}
+h1{font-size:20pt;margin:0}h2{font-size:13pt;margin:18px 0 6px;color:#a82624;break-after:avoid}.meta{font-size:9.5pt;color:#c6cde0}
+table{width:100%;border-collapse:collapse;font-size:9pt}td,th{border-bottom:1px solid #dcdde1;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f1f3f7}tr.sec td{background:#e3e8f1;font-weight:700}td.n{text-align:right;font-weight:700}.pn{font-weight:600;white-space:nowrap}
+tr{break-inside:avoid}figure{margin:6px 0;break-inside:avoid}figure img,svg{width:100%;border:1px solid #dcdde1;border-radius:6px}figcaption{font-size:9pt;color:#566079}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}ul{margin:0;padding-left:18px}.p{break-before:page}.btn{position:fixed;right:16px;top:16px;padding:10px 16px;background:#a82624;color:#fff;border:0;border-radius:8px;font-size:11pt;cursor:pointer}@media print{.btn{display:none}}
+footer{margin-top:16px;font-size:8.5pt;color:#566079}</style></head><body>
+<button class="btn" onclick="window.print()">Print / Save as PDF</button>
+<div class="bar"><img src="${logo}" alt="SENTEC | HOLOUL"><div><h1>Data Center Study</h1><div class="meta">Project: ${esc(p.name)} · Client: ${esc(p.client)} · ${today}</div></div></div>
+<h2>1. Project input data</h2><table>${inRows.map(x=>`<tr><th style="width:26%">${esc(x[0])}</th><td>${esc(x[1])}</td></tr>`).join('')}</table>
+<h2>2. Design basis</h2><ul>${$('basis').innerHTML}</ul>${warn}
+<h2>3. White space floor plan</h2>${$('plan').outerHTML}
+<div class="p"></div><h2>4. 3D model</h2>${img('hall','White space — isometric view')}${img('rack','Server rack — exploded view')}${img('cool','Cooling system — CRAC units, riser and roof condensers')}
+<div class="p"></div><h2>5. Bill of materials</h2><table><thead><tr><th>Part No.</th><th>Description</th><th>Qty</th><th>Location / method</th><th>Quantity basis</th></tr></thead><tbody>${bom}</tbody></table>
+<footer>Prepared by SENTEC | HOLOUL for Electrical Industries, Authorized Schneider Electric Distributor. Components from the APC by Schneider Electric catalogue; quantities per the stated basis, to be confirmed against the manufacturer's configuration before ordering.</footer>
+</body></html>`}
+$('drep').addEventListener('click',()=>{if(!R0)return;const html=report();save(fname('html'),html,()=>{const w=window.open('','_blank');if(w){w.document.write(html);w.document.close()}else msg('Saving files is not available in this view.')})});
+/* ---------- Excel BOQ (no prices) ---------- */
+const XL=(()=>{const enc=new TextEncoder(),CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+ const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+ function zip(files){const parts=[],cen=[];let off=0;for(const [name,str] of files){const nb=enc.encode(name),db=enc.encode(str),c=crc(db),h=new DataView(new ArrayBuffer(30));
+   h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint32(14,c,true);h.setUint32(18,db.length,true);h.setUint32(22,db.length,true);h.setUint16(26,nb.length,true);
+   parts.push(new Uint8Array(h.buffer),nb,db);const ce=new DataView(new ArrayBuffer(46));ce.setUint32(0,0x02014b50,true);ce.setUint16(4,20,true);ce.setUint16(6,20,true);ce.setUint16(8,0x0800,true);ce.setUint32(16,c,true);ce.setUint32(20,db.length,true);ce.setUint32(24,db.length,true);ce.setUint16(28,nb.length,true);ce.setUint32(42,off,true);
+   cen.push(new Uint8Array(ce.buffer),nb);off+=30+nb.length+db.length}
+  const cs=cen.reduce((a,b)=>a+b.length,0),end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(end.buffer)])}
+ const x=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ const col=i=>String.fromCharCode(65+i);
+ function build(meta,sections){/* sections: [{title, rows:[[pn,brand,desc,unit,qty]]}] */
+  const rows=[],merges=[];let r=0;const cell=(c,v,s,num)=>num?`<c r="${col(c)}${r}" s="${s}"><v>${v}</v></c>`:`<c r="${col(c)}${r}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  const row=(cells,ht)=>{r++;rows.push(`<row r="${r}"${ht?` ht="${ht}" customHeight="1"`:''}>${cells()}</row>`)};
+  row(()=>cell(0,'BILL OF QUANTITIES',1),26);merges.push(`A${r}:F${r}`);
+  row(()=>cell(0,'SENTEC | HOLOUL for Electrical Industries — Data Center Study',2));merges.push(`A${r}:F${r}`);
+  row(()=>'');
+  for(const [k,v] of meta){row(()=>cell(0,k,3)+cell(1,v,4));merges.push(`B${r}:F${r}`)}
+  row(()=>'');
+  row(()=>['Item No','Part Number','Brand','Description','Unit','QTY'].map((h,i)=>cell(i,h,5)).join(''),22);const hdr=r;
+  for(const sct of sections){row(()=>cell(0,sct.title,6)+[1,2,3,4,5].map(i=>cell(i,'',6)).join(''),20);merges.push(`A${r}:F${r}`);
+   sct.rows.forEach((it,i)=>row(()=>cell(0,i+1,8,1)+cell(1,it[0],9)+cell(2,it[1],7)+cell(3,it[2],7)+cell(4,it[3],8)+cell(5,it[4],8,1)))}
+  row(()=>'');row(()=>cell(0,'Quantities without prices. Part numbers from the APC by Schneider Electric catalogue; confirm against the manufacturer configuration before ordering. Items marked "By contractor" are installation materials.',10));merges.push(`A${r}:F${r}`);
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="${hdr}" topLeftCell="A${hdr+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="9" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/><col min="3" max="3" width="27" customWidth="1"/><col min="4" max="4" width="72" customWidth="1"/><col min="5" max="5" width="8" customWidth="1"/><col min="6" max="6" width="10" customWidth="1"/></cols><sheetData>${rows.join('')}</sheetData><mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells><printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToHeight="0"/></worksheet>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="8"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF1D2848"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF566079"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF1D2848"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFA82624"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><i/><sz val="9"/><color rgb="FF566079"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1D2848"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCDDE1"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF9AA0AE"/></left><right style="thin"><color rgb="FF9AA0AE"/></right><top style="thin"><color rgb="FF9AA0AE"/></top><bottom style="thin"><color rgb="FF9AA0AE"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="11"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="4" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="5" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="6" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="7" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  return zip([['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+   ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+   ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="BOQ" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">BOQ!$'+hdr+':$'+hdr+'</definedName></definedNames></workbook>'],
+   ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+   ['xl/worksheets/sheet1.xml',sheet],['xl/styles.xml',styles]])}
+ return{build}})();
+function boqXlsx(){const r=R0,p=r.p,today=new Date().toISOString().slice(0,10);
+ const brand=pn=>CAT[pn][0]==='IN'?'By contractor':/^(TDAV|CRAC-COND|ACRD|ACRC)/.test(pn)?'Schneider Electric (Uniflair)':CAT[pn][0]==='SV'?'Schneider Electric':'APC by Schneider Electric';
+ const unit=pn=>/^IN-(HG|LQ|INS)$/.test(pn)?'m':CAT[pn][0]==='SV'?'service':'pcs';
+ const secs=[];let cur=null;for(const it of r.sorted){const s=CAT[it.pn][0];if(!cur||cur.k!==s){cur={k:s,title:SEC[s],rows:[]};secs.push(cur)}cur.rows.push([dp(it.pn),brand(it.pn),CAT[it.pn][1],unit(it.pn),it.q])}
+ const meta=[['Project',p.name],['Client',p.client],['Date',today],['Scope',`Data center — ${r.n} × ${p.rack} in ${r.rows} row(s)${r.cacOn?', cold aisle containment':''}${r.isCrac?', CRAC cooling':r.cool?', InRow cooling':''}`]];
+ return XL.build(meta,secs)}
+$('dxls').addEventListener('click',()=>{if(!R0)return;save(fname('xlsx'),boqXlsx())});
+
+dlReady.then(d=>{if(!d){$('dcsv').hidden=true;$('dxls').hidden=true}});
+if(window.claude&&claude.use)claude.use('desktop').then(async d=>{try{if(d&&d.install&&await d.install.state()==='available'){const b=$('inst');b.hidden=false;b.onclick=()=>d.install.request().catch(()=>{})}}catch(e){}}).catch(()=>{});
+run();
+}
+</script>
+</body>
+</html>
